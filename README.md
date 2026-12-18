@@ -140,21 +140,39 @@ tools, the twin, its ground truth and the bench, to diagnose and patch a skill i
 
 ## How to run
 
+Clone the challenge bench and the TEM twin next to this repository, at the versions our results were measured on
+(the 17 December challenge version):
+
 ```sh
-# next to this repo (not inside)
+git clone https://github.com/Jules-Pchot/SKILLION
 git clone https://github.com/christophys/MLM3_Challenges
 git clone https://github.com/ben-mengz/EDMORE
+git -C MLM3_Challenges checkout e87da64      # 17 Dec challenge version
+git -C EDMORE checkout 4d8f5d6               # TEM twin with exact stage moves (stageErrors)
+
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r MLM3_Challenges/requirements.txt
+pip install EDMORE/vendor/talos-twin/wheels/*.whl   # AutoScript client for the TEM twin
 ```
 
-Follow the MLM3_Challenges README: venv, AutoScript wheel, TEM twin on port 7524. Set `$MLM3` if MLM3_Challenges
-lives elsewhere.
+Start the TEM twin in its own terminal (it listens on port 7524; with 8 GB of memory, `export TEM_TWIN_WAVE_CACHE=1`
+first):
 
 ```sh
-# bench the delivered skills (no LLM)
-cd ../MLM3_Challenges && python -m mlm3.skills ../<this repo>/skills --seeds 10 --first-seed 1000
+cd EDMORE/vendor/talos-twin && python -m tem_twin3 --headless
+```
 
-# run the factory on one task
-cd factory_workflow
+Bench the delivered skills, from the folder that holds the three clones (no LLM; about 35 min for 5 seeds). Seeds
+5005-5009 should give about 0.786, as above:
+
+```sh
+cd MLM3_Challenges && python -m mlm3.skills ../SKILLION/skills --seeds 5 --first-seed 5005
+```
+
+Run the factory (it finds `MLM3_Challenges` next to this repository; set `$MLM3` otherwise):
+
+```sh
+cd SKILLION/factory_workflow
 python -m skillfactory run --task center_c2_aperture --via claude-code   # Claude Code CLI subscription
 python -m skillfactory run --task center_c2_aperture --via api           # needs ANTHROPIC_API_KEY in the environment
 python -m skillfactory run --task center_c2_aperture --fake --iters 3    # fake LLM + fake twin, no cost
